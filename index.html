@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <title>AJAX CRUD 도서관리</title>
+  <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+  <style>
+    table {
+      border-collapse: collapse;
+      width: 100%;
+    }
+    table, th, td {
+      border: 1px solid black;
+    }
+    th, td {
+      padding: 8px;
+      text-align: left;
+    }
+  </style>
+</head>
+<body>
+  <h1>도서 관리 (AJAX + JSON Server)</h1>
+
+  <h2>도서 추가</h2>
+  <form id="addForm">
+    도서명: <input id="name" required><br>
+    저자: <input id="author" required><br>
+    출판사: <input id="publisher"><br>
+    출판년도: <input id="year"><br>
+    페이지 수: <input id="page" type="number"><br>
+    ISBN: <input id="isbn" required><br>
+    <button type="submit">추가</button>
+  </form>
+
+  <h2>도서 목록</h2>
+  <table>
+    <thead>
+      <tr>
+        <th>ID</th><th>도서명</th><th>저자</th><th>출판사</th><th>년도</th><th>기능</th>
+      </tr>
+    </thead>
+    <tbody id="bookTable"></tbody>
+  </table>
+
+  <script>
+    const API_URL = "http://localhost:3000/books";
+
+    function loadBooks() {
+      $.get(API_URL, function(data) {
+        const rows = data.map(book => `
+          <tr>
+            <td>${book.id}</td>
+            <td>${book.name}</td>
+            <td>${book.author}</td>
+            <td>${book.publisher}</td>
+            <td>${book.year}</td>
+            <td>
+              <button onclick="editBook(${book.id})">수정</button>
+              <button onclick="deleteBook(${book.id})">삭제</button>
+            </td>
+          </tr>
+        `);
+        $("#bookTable").html(rows.join(""));
+      });
+    }
+
+    $("#addForm").on("submit", function(e) {
+      e.preventDefault();
+      const newBook = {
+        name: $("#name").val(),
+        author: $("#author").val(),
+        publisher: $("#publisher").val(),
+        year: $("#year").val(),
+        page: $("#page").val(),
+        isbn: $("#isbn").val()
+      };
+
+      $.post(API_URL, newBook, function() {
+        alert("추가 완료!");
+        loadBooks();
+        $("#addForm")[0].reset();
+      });
+    });
+
+    function deleteBook(id) {
+      if (confirm("정말 삭제할까요?")) {
+        $.ajax({
+          url: `${API_URL}/${id}`,
+          type: "DELETE",
+          success: function() {
+            alert("삭제 완료!");
+            loadBooks();
+          }
+        });
+      }
+    }
+
+    function editBook(id) {
+      const newName = prompt("새 도서명을 입력하세요:");
+      if (!newName) return;
+
+      $.ajax({
+        url: `${API_URL}/${id}`,
+        type: "PATCH",
+        data: { name: newName },
+        success: function() {
+          alert("수정 완료!");
+          loadBooks();
+        }
+      });
+    }
+
+    loadBooks();
+  </script>
+</body>
+</html>
